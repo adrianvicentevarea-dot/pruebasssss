@@ -1604,48 +1604,65 @@ input.date-input::placeholder{color:#64748b;opacity:1}
     return (parcelsList || []).slice();
   }
 
+  // Datos para el PDF: guardados + lo que haya ahora en el formulario
+  function explotacionForPdf() {
+    var saved = getExplotacion() || {};
+    var live = {};
+    try { live = readExplotacionForm() || {}; } catch (e) { live = {}; }
+    var out = {};
+    EXP_FIELDS.forEach(function (f) {
+      var a = String(live[f] != null ? live[f] : '').trim();
+      var b = String(saved[f] != null ? saved[f] : '').trim();
+      out[f] = a || b || '';
+    });
+    if (!out['titular-linea'] && out.nombre) out['titular-linea'] = out.nombre;
+    return out;
+  }
+
   function descargarPDF() {
-    var d = getExplotacion() || {};
+    var d = explotacionForPdf();
     var missing = validateExplotacion(d);
     if (missing.length) {
       alert(
-        'No se puede descargar el PDF.\n\n' +
-        'Falta rellenar en Información general:\n\n- ' +
-        missing.join('\n- ') +
-        '\n\nCompleta esos datos, pulsa Guardar y vuelve a intentarlo.'
+        'No se puede descargar el PDF.\\n\\n' +
+        'Falta rellenar en Información general:\\n\\n- ' +
+        missing.join('\\n- ') +
+        '\\n\\nCompleta esos datos, pulsa Guardar y vuelve a intentarlo.'
       );
       switchView('explotacion');
       return;
     }
     var parcels = parcelsForPdf();
     if (!parcels.length) {
-      alert('No hay parcelas cargadas del Excel.\nEspera a que carguen o revisa la hoja Identificación de Parcelas.');
+      alert('No hay parcelas cargadas del Excel.\\nEspera a que carguen o revisa la hoja Identificación de Parcelas.');
       return;
     }
 
     loadPdfLibs(function () {
-      var doc = new window.jspdf.jsPDF('l', 'mm', 'a4');
-      var margin = 10;
+      var margin = 12;
+      var doc = new window.jspdf.jsPDF('p', 'mm', 'a4');
       var pageW = doc.internal.pageSize.getWidth();
       var pageH = doc.internal.pageSize.getHeight();
-      var y = 14;
+      var y = 16;
 
-      // --- 1. INFORMACIÓN GENERAL ---
-      doc.setDrawColor(30, 41, 59);
-      doc.setLineWidth(0.5);
-      doc.roundedRect(margin, y - 5, pageW - margin * 2, 11, 2, 2, 'S');
+      // ========== 1. INFORMACIÓN GENERAL (vertical) ==========
+      doc.setDrawColor(20, 20, 20);
+      doc.setLineWidth(0.7);
+      doc.roundedRect(margin, y - 6, pageW - margin * 2, 12, 3, 3, 'S');
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(14);
-      doc.text('1. INFORMACIÓN GENERAL', pageW / 2, y + 2, { align: 'center' });
-      y += 14;
+      doc.text('1. INFORMACIÓN GENERAL', pageW / 2, y + 1.5, { align: 'center' });
+      y += 16;
 
+      doc.setFont('helvetica', 'bold');
       doc.setFontSize(10);
-      doc.text('FECHA DE APERTURA DEL CUADERNO: ' + (d['fecha-apertura'] || '____ / ____ / ________'), margin, y);
-      y += 6;
+      var fechaTxt = d['fecha-apertura'] ? d['fecha-apertura'] : '____ / ____ / ________';
+      doc.text('FECHA DE APERTURA DEL CUADERNO: ' + fechaTxt, margin, y);
+      y += 7;
 
       doc.autoTable({
         startY: y,
-        head: [[{ content: '1.1 DATOS GENERALES DE LA EXPLOTACIÓN', colSpan: 4, styles: { halign: 'center', fillColor: [180, 190, 200], textColor: 20, fontStyle: 'bold' } }]],
+        head: [[{ content: '1.1 DATOS GENERALES DE LA EXPLOTACIÓN', colSpan: 4, styles: { halign: 'center', fillColor: [180, 190, 200], textColor: 20, fontStyle: 'bold', fontSize: 10 } }]],
         body: [
           [
             { content: (d.nombre || '') + (d.numero ? '   Nº ' + d.numero : ''), colSpan: 3 },
@@ -1669,12 +1686,12 @@ input.date-input::placeholder{color:#64748b;opacity:1}
           ]
         ],
         theme: 'grid',
-        styles: { fontSize: 8, cellPadding: 2.2, textColor: 20, lineColor: [40, 40, 40], lineWidth: 0.2 },
+        styles: { fontSize: 9, cellPadding: 3, textColor: 20, lineColor: [30, 30, 30], lineWidth: 0.25, minCellHeight: 8 },
         margin: { left: margin, right: margin }
       });
       y = doc.lastAutoTable.finalY + 8;
 
-      var hasRep = d['rep-nombre'] || d['rep-nif'] || d['rep-direccion'] || d['rep-localidad'] || d['rep-tel'] || d['rep-email'];
+      var hasRep = d['rep-nombre'] || d['rep-nif'] || d['rep-direccion'] || d['rep-localidad'] || d['rep-tel'] || d['rep-email'] || d['rep-cpostal'] || d['rep-provincia'] || d['rep-tipo'];
       if (hasRep) {
         doc.autoTable({
           startY: y,
@@ -1697,29 +1714,33 @@ input.date-input::placeholder{color:#64748b;opacity:1}
             ]
           ],
           theme: 'grid',
-          styles: { fontSize: 8, cellPadding: 2.2, textColor: 20 },
+          styles: { fontSize: 9, cellPadding: 3, textColor: 20, minCellHeight: 8 },
           margin: { left: margin, right: margin }
         });
-        y = doc.lastAutoTable.finalY + 8;
+        y = doc.lastAutoTable.finalY + 10;
       }
 
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(10);
       doc.text('Explotación / Titular de la explotación: ' + (d['titular-linea'] || d.nombre || ''), margin, y);
-      y += 6;
-      var boxW = 65, boxH = 28, boxX = pageW - margin - boxW;
-      doc.rect(boxX, y, boxW, boxH);
-      doc.setFontSize(7);
-      doc.setFont('helvetica', 'normal');
-      doc.text('Firma del titular o representante', boxX + 2, y + 5);
-      doc.text('de la explotación (1)', boxX + 2, y + 9);
-      y += boxH + 8;
-      doc.setFontSize(7);
-      doc.text('(1) La persona firmante se hace responsable de la veracidad de los datos consignados en el presente cuaderno de explotación.', margin, y);
+      y += 8;
 
-      // --- 2. IDENTIFICACIÓN DE PARCELAS (datos Excel) ---
-      var perPage = 12;
-      var totalParcelPages = Math.max(1, Math.ceil(parcels.length / perPage));
+      // Firma abajo a la derecha, sin dejar tanto vacío raro
+      var boxW = 70, boxH = 36;
+      var boxX = pageW - margin - boxW;
+      var boxY = Math.min(y, pageH - 55);
+      if (boxY < y) boxY = y;
+      doc.setDrawColor(20, 20, 20);
+      doc.rect(boxX, boxY, boxW, boxH);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8);
+      doc.text('Firma del titular o representante', boxX + 2, boxY + 6);
+      doc.text('de la explotación (1)', boxX + 2, boxY + 11);
+
+      doc.setFontSize(7);
+      doc.text('(1) La persona firmante se hace responsable de la veracidad de los datos consignados en el presente cuaderno de explotación.', margin, pageH - 12);
+
+      // ========== 2. PARCELAS (horizontal, tabla hasta el final) ==========
       var headStyles = { fillColor: [210, 218, 228], textColor: 20, fontStyle: 'bold', fontSize: 5.5, halign: 'center', valign: 'middle' };
       var head = [
         [
@@ -1749,18 +1770,15 @@ input.date-input::placeholder{color:#64748b;opacity:1}
       function rowFromParcel(p, orden) {
         var prov = splitCodeName(p.provincia);
         var mun = splitCodeName(p.municipio);
-        var termino = '';
-        if (mun.code && mun.name) termino = mun.code + '-' + mun.name;
-        else termino = mun.name || String(p.municipio || '');
-        // Especie = Tipo de cultivo del Excel; variedad aparte
+        var termino = (mun.code && mun.name) ? (mun.code + '-' + mun.name) : (mun.name || String(p.municipio || ''));
         return [
           String(orden),
           prov.code || String(p.provincia || ''),
           termino,
           '',
           '',
-          String(p.poligono || ''),
-          String(p.parcela || ''),
+          String(p.poligono != null ? p.poligono : ''),
+          String(p.parcela != null ? p.parcela : ''),
           '',
           '',
           '',
@@ -1773,54 +1791,71 @@ input.date-input::placeholder{color:#64748b;opacity:1}
         ];
       }
 
+      // Calcular filas por página para llenar hasta abajo
+      // Cabecera ~18mm + título 12 + pie 20 => usable ~ pageH landscape
+      var perPage = 18;
+
+      // Total filas de datos; rellenar páginas completas con vacías
+      var totalParcelPages = Math.max(1, Math.ceil(parcels.length / perPage));
+
       for (var page = 0; page < totalParcelPages; page++) {
-        doc.addPage();
-        y = 12;
+        doc.addPage('a4', 'landscape');
+        pageW = doc.internal.pageSize.getWidth();
+        pageH = doc.internal.pageSize.getHeight();
+        margin = 8;
+        y = 10;
+
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(12);
         doc.text('2. IDENTIFICACIÓN DE LAS PARCELAS DE LA EXPLOTACIÓN', pageW / 2, y, { align: 'center' });
-        y += 4;
+        y += 3;
 
         var slice = parcels.slice(page * perPage, page * perPage + perPage);
         var body = [];
         for (var i = 0; i < slice.length; i++) {
           body.push(rowFromParcel(slice[i], page * perPage + i + 1));
         }
-        // Filas vacías hasta perPage
         while (body.length < perPage) {
           body.push(['', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '']);
         }
 
+        // Altura de fila para que la tabla ocupe casi toda la hoja
+        var topY = y + 2;
+        var bottomReserve = 22; // pie de página
+        var available = pageH - topY - bottomReserve;
+        var headerH = 16;
+        var rowH = Math.max(5.5, (available - headerH) / perPage);
+
         doc.autoTable({
-          startY: y,
+          startY: topY,
           head: head,
           body: body,
           theme: 'grid',
-          styles: { fontSize: 6.5, cellPadding: 1.2, textColor: 20, lineColor: [30, 30, 30], lineWidth: 0.15, halign: 'center', valign: 'middle' },
-          headStyles: { fillColor: [210, 218, 228], textColor: 20, fontStyle: 'bold' },
+          styles: {
+            fontSize: 6.5,
+            cellPadding: 1,
+            textColor: 20,
+            lineColor: [30, 30, 30],
+            lineWidth: 0.15,
+            halign: 'center',
+            valign: 'middle',
+            minCellHeight: rowH
+          },
+          headStyles: { fillColor: [210, 218, 228], textColor: 20, fontStyle: 'bold', minCellHeight: 7 },
           margin: { left: margin, right: margin },
-          tableWidth: 'auto'
+          tableWidth: pageW - margin * 2,
+          showHead: 'everyPage'
         });
-        y = doc.lastAutoTable.finalY + 6;
 
+        var footY = pageH - 16;
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(7);
-        doc.text('Explotación / Titular de la explotación:  ' + (d['titular-linea'] || d.nombre || ''), margin, y);
-        doc.text('AÑO: ' + (new Date().getFullYear()), pageW - margin, y, { align: 'right' });
-        y += 5;
+        doc.text('Explotación / Titular de la explotación:  ' + (d['titular-linea'] || d.nombre || ''), margin, footY);
+        doc.text('AÑO: ' + (new Date().getFullYear()), pageW - margin, footY, { align: 'right' });
+        footY += 4;
         doc.setFontSize(5.5);
-        var notes = [
-          '(1) Asignar un número correlativo, agrupando las parcelas con un mismo manejo agrícola.',
-          '(2) Código de provincia. Término municipal: código y nombre según datos del Excel (Identificación de Parcelas).',
-          '(4) Variedad según Excel. (5)/(6) Completar si constan en el cuaderno. AL = Aire libre.',
-          'Datos tomados de la hoja Identificación de Parcelas del Excel.'
-        ];
-        notes.forEach(function (n) {
-          doc.text(n, margin, y);
-          y += 3.2;
-        });
-        doc.setFontSize(7);
-        doc.text('Hoja nº ' + (page + 1) + ' de la sección nº 2', pageW - margin, pageH - 8, { align: 'right' });
+        doc.text('Datos tomados de la hoja Identificación de Parcelas del Excel. (1) Nº correlativo. (2) Provincia/municipio del Excel. AL = Aire libre.', margin, footY);
+        doc.text('Hoja nº ' + (page + 1) + ' de la sección nº 2', pageW - margin, pageH - 6, { align: 'right' });
       }
 
       doc.save('Cuadro_Explotacion.pdf');
