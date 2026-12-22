@@ -142,7 +142,7 @@ input.date-input::placeholder{color:#64748b;opacity:1}
       <div class="menu-card" data-view="recoleccion"><div class="menu-card-info"><h3>Tareas / Recolección</h3><p>Control de tareas y kilos cosechados</p></div><div  style="font-size:1.8rem">📦</div></div>
     </div>
     <div class="home-actions">
-      <button class="btn btn-blue" type="button" id="btn-pdf">📄 Descargar Excel en PDF</button>
+      <button class="btn btn-blue" type="button" id="btn-pdf">📄 Descargar cuadro de explotación</button>
       <button class="btn btn-danger" type="button" id="btn-reset">🗑️ Borrar Datos del Excel</button>
     </div>
   </div>
@@ -1597,38 +1597,143 @@ input.date-input::placeholder{color:#64748b;opacity:1}
     document.head.appendChild(s1);
   }
   function descargarPDF() {
+    var d = getExplotacion();
+    if (!d || !isExplotacionComplete(d)) {
+      alert('No hay datos completos de la explotación.\nRellena y guarda la tarjeta Información general primero.');
+      switchView('explotacion');
+      return;
+    }
     loadPdfLibs(function () {
-      var doc = new window.jspdf.jsPDF('l', 'mm', 'a4');
-      var y = 15;
-      doc.setFontSize(16);
-      doc.text('Reporte Completo - Gestión Agrícola', 14, y);
-      y += 10;
-      document.querySelectorAll('.table-responsive table').forEach(function (table, idx) {
-        var name = table.getAttribute('data-sheet') || ('Hoja ' + (idx + 1));
-        if (idx > 0) { doc.addPage(); y = 15; }
-        doc.setFontSize(12);
-        doc.text('Hoja: ' + name, 14, y);
-        y += 6;
-        var start = dataStart(table);
-        var headers = Array.from(table.querySelectorAll('thead th')).slice(start).map(function (th) { return th.innerText; });
-        var rows = [];
-        table.querySelectorAll('tbody tr').forEach(function (tr) {
-          if (tr.querySelector('[colspan]')) return;
-          var row = [];
-          Array.from(tr.querySelectorAll('td')).slice(start).forEach(function (td) {
-            row.push(cellValue(td) || '');
-          });
-          if (row.length) rows.push(row);
-        });
-        doc.autoTable({
-          startY: y, head: [headers], body: rows, theme: 'grid',
-          headStyles: { fillColor: [16, 185, 129] },
-          styles: { fontSize: 8, cellPadding: 3 },
-          margin: { left: 14, right: 14 }
-        });
-        y = doc.lastAutoTable.finalY + 12;
+      var doc = new window.jspdf.jsPDF('p', 'mm', 'a4');
+      var margin = 14;
+      var pageW = doc.internal.pageSize.getWidth();
+      var y = 16;
+
+      function line(txt, size, bold) {
+        doc.setFont('helvetica', bold ? 'bold' : 'normal');
+        doc.setFontSize(size || 10);
+        doc.text(String(txt || ''), margin, y);
+        y += (size || 10) * 0.45 + 2;
+      }
+
+      function field(label, value) {
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(9);
+        doc.text(label, margin, y);
+        doc.setFont('helvetica', 'normal');
+        var labelW = doc.getTextWidth(label) + 2;
+        var maxW = pageW - margin * 2 - labelW;
+        var lines = doc.splitTextToSize(String(value || '—'), maxW);
+        doc.text(lines, margin + labelW, y);
+        y += Math.max(6, lines.length * 5);
+      }
+
+      // Título
+      doc.setDrawColor(30, 41, 59);
+      doc.setLineWidth(0.6);
+      doc.roundedRect(margin, y - 6, pageW - margin * 2, 12, 3, 3, 'S');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(13);
+      doc.text('1. INFORMACIÓN GENERAL', pageW / 2, y + 1.5, { align: 'center' });
+      y += 16;
+
+      line('FECHA DE APERTURA DEL CUADERNO: ' + (d['fecha-apertura'] || '____ / ____ / ________'), 10, true);
+      y += 2;
+
+      // Tabla principal
+      var body = [
+        [
+          { content: (d.nombre || '') + (d.numero ? '    Nº ' + d.numero : ''), colSpan: 3 },
+          { content: 'NIF: ' + (d.nif || ''), colSpan: 1 }
+        ],
+        [
+          { content: 'Nº Registro de Explotaciones Nacional: ' + (d['reg-nacional'] || ''), colSpan: 2 },
+          { content: 'Nº Registro de Explotaciones Autonómico: ' + (d['reg-autonomico'] || ''), colSpan: 2 }
+        ],
+        [{ content: 'Nº Código REGEPA: ' + (d.regepa || ''), colSpan: 4 }],
+        [
+          { content: 'Dirección: ' + (d.direccion || ''), colSpan: 2 },
+          { content: 'Localidad: ' + (d.localidad || ''), colSpan: 1 },
+          { content: 'C. Postal: ' + (d.cpostal || ''), colSpan: 1 }
+        ],
+        [
+          { content: 'Provincia: ' + (d.provincia || ''), colSpan: 1 },
+          { content: 'Tel. fijo: ' + (d['tel-fijo'] || ''), colSpan: 1 },
+          { content: 'Tel. móvil: ' + (d['tel-movil'] || ''), colSpan: 1 },
+          { content: 'e-mail: ' + (d.email || ''), colSpan: 1 }
+        ]
+      ];
+
+      doc.autoTable({
+        startY: y,
+        head: [[{ content: '1.1 DATOS GENERALES DE LA EXPLOTACIÓN', colSpan: 4, styles: { halign: 'center', fillColor: [197, 205, 216], textColor: 20 } }]],
+        body: body,
+        theme: 'grid',
+        styles: { fontSize: 8, cellPadding: 2.5, textColor: 20, lineColor: [51, 65, 85], lineWidth: 0.2 },
+        margin: { left: margin, right: margin }
       });
-      doc.save('Gestion_Agricola.pdf');
+      y = doc.lastAutoTable.finalY + 8;
+
+      // Representante (si hay algo)
+      var hasRep = d['rep-nombre'] || d['rep-nif'] || d['rep-direccion'] || d['rep-localidad'] || d['rep-tel'] || d['rep-email'];
+      if (hasRep) {
+        doc.autoTable({
+          startY: y,
+          head: [[{ content: 'TITULAR O REPRESENTANTE DE LA EXPLOTACIÓN', colSpan: 4, styles: { halign: 'center', fillColor: [197, 205, 216], textColor: 20 } }]],
+          body: [
+            [
+              { content: 'Nombre y apellidos: ' + (d['rep-nombre'] || ''), colSpan: 3 },
+              { content: 'NIF: ' + (d['rep-nif'] || ''), colSpan: 1 }
+            ],
+            [
+              { content: 'Dirección: ' + (d['rep-direccion'] || ''), colSpan: 2 },
+              { content: 'Localidad: ' + (d['rep-localidad'] || ''), colSpan: 1 },
+              { content: 'C. Postal: ' + (d['rep-cpostal'] || ''), colSpan: 1 }
+            ],
+            [
+              { content: 'Provincia: ' + (d['rep-provincia'] || ''), colSpan: 1 },
+              { content: 'Tipo de representación: ' + (d['rep-tipo'] || ''), colSpan: 1 },
+              { content: 'Teléfono: ' + (d['rep-tel'] || ''), colSpan: 1 },
+              { content: 'e-mail: ' + (d['rep-email'] || ''), colSpan: 1 }
+            ]
+          ],
+          theme: 'grid',
+          styles: { fontSize: 8, cellPadding: 2.5, textColor: 20, lineColor: [51, 65, 85], lineWidth: 0.2 },
+          margin: { left: margin, right: margin }
+        });
+        y = doc.lastAutoTable.finalY + 10;
+      }
+
+      // Titular + firma
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10);
+      doc.text('Explotación / Titular de la explotación:', margin, y);
+      doc.setFont('helvetica', 'normal');
+      y += 6;
+      doc.text(String(d['titular-linea'] || d.nombre || ''), margin, y);
+      y += 12;
+
+      var boxW = 70;
+      var boxH = 32;
+      var boxX = pageW - margin - boxW;
+      var boxY = y;
+      doc.setDrawColor(30, 41, 59);
+      doc.rect(boxX, boxY, boxW, boxH);
+      doc.setFontSize(7);
+      doc.text('Firma del titular o representante', boxX + 2, boxY + 5);
+      doc.text('de la explotación (1)', boxX + 2, boxY + 9);
+
+      y = boxY + boxH + 10;
+      doc.setFontSize(7);
+      doc.setFont('helvetica', 'normal');
+      var note = '(1) La persona firmante se hace responsable de la veracidad de los datos consignados en el presente cuaderno de explotación.';
+      doc.text(doc.splitTextToSize(note, pageW - margin * 2), margin, y);
+      y += 12;
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9);
+      doc.text('Explotación / Titular de la explotación:  ' + (d['titular-linea'] || d.nombre || ''), margin, y);
+
+      doc.save('Cuadro_Explotacion.pdf');
     });
   }
 
