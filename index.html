@@ -1110,11 +1110,7 @@ input.date-input::placeholder{color:#64748b;opacity:1}
         processData(data);
         hideLoading();
         updateHomeUserBar();
-        if (!isExplotacionComplete(getExplotacion())) {
-          switchView('explotacion');
-        } else {
-          switchView(safeGet('activeView', 'home'));
-        }
+        switchView(safeGet('activeView', 'home'));
       } catch (procErr) {
         console.error(procErr);
         showLoadError('Error al procesar datos: ' + (procErr && procErr.message ? procErr.message : procErr));
@@ -1822,12 +1818,8 @@ input.date-input::placeholder{color:#64748b;opacity:1}
 
     if (t.id === 'btn-save-explotacion') {
       var data = readExplotacionForm();
-      var missing = validateExplotacion(data);
-      if (missing.length) {
-        alert('Faltan datos obligatorios:\n\n- ' + missing.join('\n- '));
-        return;
-      }
-      if (!data['titular-linea']) data['titular-linea'] = data.nombre;
+      // No obligatorio completar todo salvo al imprimir el PDF
+      if (!data['titular-linea'] && data.nombre) data['titular-linea'] = data.nombre;
       saveExplotacion(data);
       updateHomeUserBar();
       var btn = $('btn-save-explotacion');
