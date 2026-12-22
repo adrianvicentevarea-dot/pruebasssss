@@ -81,9 +81,32 @@ tr.editing{background:rgba(245,158,11,.08)}
 input.date-input{letter-spacing:0.5px}
 input.date-input::placeholder{color:#64748b;opacity:1}
 
+
+/* ===== LOGIN / DATOS EXPLOTACIÓN ===== */
+
+
+.setup-card{max-width:920px;margin:20px auto;background:#fff;color:#0f172a;border-radius:12px;padding:20px 22px 28px;box-shadow:0 12px 40px rgba(0,0,0,.4)}
+.setup-card h1{text-align:center;font-size:1.25rem;margin-bottom:6px;border:2px solid #334155;border-radius:20px;padding:10px 12px}
+.setup-card .sub{font-size:.85rem;margin:10px 0 14px;font-weight:700}
+.setup-table{width:100%;border-collapse:collapse;font-size:.82rem;margin-bottom:14px}
+.setup-table th,.setup-table td{border:1px solid #334155;padding:6px 8px;vertical-align:middle}
+.setup-table th{background:#c5cdd8;text-align:center;font-size:.9rem}
+.setup-table input{width:100%;border:1px solid #94a3b8;border-radius:4px;padding:5px 7px;font-size:.82rem;background:#f8fafc;color:#0f172a}
+.setup-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.setup-grid-3{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:8px}
+@media(max-width:700px){.setup-grid-3,.setup-grid-2{grid-template-columns:1fr}}
+.setup-actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
+.setup-note{font-size:.75rem;color:#475569;margin-top:10px}
+.home-user-bar{background:var(--card-bg);border:1px solid var(--border-color);border-radius:8px;padding:10px 14px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.home-user-bar strong{color:var(--primary)}
+
+
+#view-explotacion .setup-card{background:#fff;color:#0f172a;border-radius:12px;padding:18px 20px 24px}
+
 </style>
 </head>
 <body>
+
 <div id="loading-overlay">
   <div class="spinner" id="load-spinner"></div>
   <div id="loading-text">Conectando con Google Sheets...</div>
@@ -111,6 +134,7 @@ input.date-input::placeholder{color:#64748b;opacity:1}
     <div class="home-header">🏠 Inicio</div>
     <div style="margin-bottom:16px;font-weight:600;color:var(--text-muted)">Opciones Principales</div>
     <div class="menu-grid">
+      <div class="menu-card" data-view="explotacion"><div class="menu-card-info"><h3>Información general</h3><p>Datos de la explotación y firma</p></div><div style="font-size:1.8rem">📋</div></div>
       <div class="menu-card" data-view="parcelas"><div class="menu-card-info"><h3>Parcelas</h3><p>Identificación y control de parcelas</p></div><div style="font-size:1.8rem">📍</div></div>
       <div class="menu-card" data-view="laboreos"><div class="menu-card-info"><h3>Laboreos</h3><p>Gestión de trabajos de laboreo</p></div><div  style="font-size:1.8rem">🚜</div></div>
       <div class="menu-card" data-view="poda"><div class="menu-card-info"><h3>Poda</h3><p>Registros y control de poda</p></div><div style="font-size:1.8rem">✂️</div></div>
@@ -120,6 +144,152 @@ input.date-input::placeholder{color:#64748b;opacity:1}
     <div class="home-actions">
       <button class="btn btn-blue" type="button" id="btn-pdf">📄 Descargar Excel en PDF</button>
       <button class="btn btn-danger" type="button" id="btn-reset">🗑️ Borrar Datos del Excel</button>
+    </div>
+  </div>
+
+
+  <!-- EXPLOTACIÓN / INFORMACIÓN GENERAL -->
+  <div id="view-explotacion" class="view-section">
+    <div class="top-nav"><h1>📋 Información general</h1><button class="btn btn-home" type="button" data-home>🏠 Inicio</button></div>
+    <div class="setup-card" style="margin:0;max-width:100%">
+<h1>1. INFORMACIÓN GENERAL</h1>
+    <div class="sub">FECHA DE APERTURA DEL CUADERNO
+      <input type="text" id="exp-fecha-apertura" placeholder="dd/mm/aaaa" style="max-width:140px;display:inline-block;margin-left:8px">
+    </div>
+    <table class="setup-table">
+      <thead>
+        <tr><th colspan="4">1.1 DATOS GENERALES DE LA EXPLOTACIÓN</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td colspan="3">
+            <label>Nombre de la explotación / titular *</label>
+            <input type="text" id="exp-nombre" placeholder="Nombre y apellidos">
+          </td>
+          <td>
+            <label>Nº *</label>
+            <input type="text" id="exp-numero" placeholder="Nº">
+          </td>
+        </tr>
+        <tr>
+          <td colspan="4">
+            <label>NIF *</label>
+            <input type="text" id="exp-nif" placeholder="NIF">
+          </td>
+        </tr>
+        <tr>
+          <td colspan="2">
+            <label>Nº Registro de Explotaciones Nacional <span style="font-weight:400">(uno de los dos registros obligatorio)</span></label>
+            <input type="text" id="exp-reg-nacional" placeholder="Registro nacional">
+          </td>
+          <td colspan="2">
+            <label>Nº Registro de Explotaciones Autonómico</label>
+            <input type="text" id="exp-reg-autonomico" placeholder="Registro autonómico">
+          </td>
+        </tr>
+        <tr>
+          <td colspan="4">
+            <label>Nº Código REGEPA *</label>
+            <input type="text" id="exp-regepa" placeholder="Código REGEPA">
+          </td>
+        </tr>
+        <tr>
+          <td colspan="4">
+            <label>Dirección *</label>
+            <input type="text" id="exp-direccion" placeholder="Dirección">
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <label>Localidad *</label>
+            <input type="text" id="exp-localidad" placeholder="Localidad">
+          </td>
+          <td>
+            <label>C. Postal *</label>
+            <input type="text" id="exp-cpostal" placeholder="CP">
+          </td>
+          <td colspan="2">
+            <label>Provincia *</label>
+            <input type="text" id="exp-provincia" placeholder="Provincia">
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <label>Teléfono fijo <span style="font-weight:400">(fijo o móvil obligatorio)</span></label>
+            <input type="text" id="exp-tel-fijo" placeholder="Fijo">
+          </td>
+          <td>
+            <label>Teléfono móvil</label>
+            <input type="text" id="exp-tel-movil" placeholder="Móvil">
+          </td>
+          <td colspan="2">
+            <label>e-mail *</label>
+            <input type="email" id="exp-email" placeholder="correo@ejemplo.com">
+          </td>
+        </tr>
+        <tr>
+          <th colspan="4">TITULAR O REPRESENTANTE DE LA EXPLOTACIÓN (si es distinto)</th>
+        </tr>
+        <tr>
+          <td colspan="3">
+            <label>Nombre y apellidos</label>
+            <input type="text" id="exp-rep-nombre" placeholder="Opcional">
+          </td>
+          <td>
+            <label>NIF</label>
+            <input type="text" id="exp-rep-nif" placeholder="Opcional">
+          </td>
+        </tr>
+        <tr>
+          <td colspan="2">
+            <label>Dirección</label>
+            <input type="text" id="exp-rep-direccion" placeholder="Opcional">
+          </td>
+          <td>
+            <label>Localidad</label>
+            <input type="text" id="exp-rep-localidad" placeholder="Opcional">
+          </td>
+          <td>
+            <label>C. Postal</label>
+            <input type="text" id="exp-rep-cpostal" placeholder="Opcional">
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <label>Provincia</label>
+            <input type="text" id="exp-rep-provincia" placeholder="Opcional">
+          </td>
+          <td>
+            <label>Tipo de representación</label>
+            <input type="text" id="exp-rep-tipo" placeholder="Opcional">
+          </td>
+          <td>
+            <label>Teléfono</label>
+            <input type="text" id="exp-rep-tel" placeholder="Opcional">
+          </td>
+          <td>
+            <label>e-mail</label>
+            <input type="email" id="exp-rep-email" placeholder="Opcional">
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;margin:12px 0 8px;justify-content:space-between">
+      <div style="flex:1;min-width:220px;font-size:.9rem">
+        <div style="margin-bottom:8px"><strong>Explotación / Titular de la explotación:</strong></div>
+        <input type="text" id="exp-titular-linea" placeholder="Se rellena con el nombre / titular de la explotación" style="width:100%;border:1px solid #94a3b8;border-radius:4px;padding:6px 8px">
+      </div>
+      <div style="width:280px;max-width:100%;border:1px solid #334155;border-radius:6px;padding:10px;font-size:.8rem;background:#f8fafc">
+        <div style="font-weight:700;margin-bottom:8px">Firma del titular o representante de la explotación (1)</div>
+        <div style="height:80px;border:1px dashed #94a3b8;border-radius:4px;background:#fff"></div>
+      </div>
+    </div>
+
+    <p class="setup-note">(1) La persona firmante se hace responsable de la veracidad de los datos consignados en el presente cuaderno de explotación.</p>
+    <div class="setup-actions">
+      <button type="button" class="btn btn-primary" id="btn-save-explotacion">Guardar</button>
+    </div>
     </div>
   </div>
 
@@ -246,7 +416,7 @@ input.date-input::placeholder{color:#64748b;opacity:1}
   var WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbw60_OBWEffw5ihIdlDFrPdQTXzV5o0s1KM_nU1I2JhFipXwDK7Jyj9XfmCSCtbWL83Kg/exec';
   var realSheetNames = {};
   var loadFinished = false;
-  // Memoria en RAM por si sessionStorage está bloqueado (iframe / sandbox)
+  // Memoria en RAM por si storage está bloqueado (iframe / sandbox)
   var memoryStore = {};
   function safeGet(key, fallback) {
     try {
@@ -263,6 +433,172 @@ input.date-input::placeholder{color:#64748b;opacity:1}
       if (window.sessionStorage) sessionStorage.setItem(key, val);
     } catch (e) {}
   }
+  // Persistente entre visitas (localStorage)
+  function persistGet(key, fallback) {
+    try {
+      if (window.localStorage) {
+        var v = localStorage.getItem(key);
+        if (v != null) return v;
+      }
+    } catch (e) {}
+    return memoryStore['p:' + key] != null ? memoryStore['p:' + key] : fallback;
+  }
+  function persistSet(key, val) {
+    memoryStore['p:' + key] = val;
+    try {
+      if (window.localStorage) localStorage.setItem(key, val);
+    } catch (e) {}
+  }
+
+  var EXP_KEY = 'explotacionProfile_v1';
+  var EXP_FIELDS = [
+    'fecha-apertura','nombre','numero','nif','reg-nacional','reg-autonomico','regepa',
+    'direccion','localidad','cpostal','provincia','tel-fijo','tel-movil','email',
+    'rep-nombre','rep-nif','rep-direccion','rep-localidad','rep-cpostal','rep-provincia','rep-tipo','rep-tel','rep-email',
+    'titular-linea','firma-fecha'
+  ];
+
+  function readExplotacionForm() {
+    var o = {};
+    EXP_FIELDS.forEach(function (f) {
+      var el = $('exp-' + f);
+      o[f] = el ? String(el.value || '').trim() : '';
+    });
+    // Si no rellenó la línea de titular, usar el nombre
+    if (!o['titular-linea'] && o.nombre) o['titular-linea'] = o.nombre;
+    return o;
+  }
+
+  function fillExplotacionForm(data) {
+    data = data || {};
+    EXP_FIELDS.forEach(function (f) {
+      var el = $('exp-' + f);
+      if (el) el.value = data[f] != null ? data[f] : '';
+    });
+  }
+
+  function getExplotacion() {
+    try {
+      var raw = persistGet(EXP_KEY, '');
+      if (!raw) return null;
+      return JSON.parse(raw);
+    } catch (e) { return null; }
+  }
+
+  function saveExplotacion(data) {
+    persistSet(EXP_KEY, JSON.stringify(data || {}));
+  }
+
+  function validateExplotacion(data) {
+    var missing = [];
+    if (!data.nombre) missing.push('Nombre de la explotación / titular');
+    if (!data.numero) missing.push('Nº');
+    if (!data.nif) missing.push('NIF');
+    if (!data.direccion) missing.push('Dirección');
+    if (!data.localidad) missing.push('Localidad');
+    if (!data.cpostal) missing.push('C. Postal');
+    if (!data.provincia) missing.push('Provincia');
+    if (!data.email) missing.push('e-mail');
+    if (!data.regepa) missing.push('Nº Código REGEPA');
+    if (!data['reg-nacional'] && !data['reg-autonomico']) {
+      missing.push('Nº Registro Nacional o Autonómico (al menos uno)');
+    }
+    if (!data['tel-fijo'] && !data['tel-movil']) {
+      missing.push('Teléfono fijo o móvil (al menos uno)');
+    }
+    return missing;
+  }
+
+  function isExplotacionComplete(data) {
+    if (!data) return false;
+    return validateExplotacion(data).length === 0;
+  }
+
+  // Orden de columnas en hoja "Registro explotación"
+  // A Nombre, B Nº, C NIF, D Nacional, E Autonómico, F REGEPA, G Dirección, H Localidad, I CP, J Provincia, K Fijo, L Móvil, M email, N Fecha apertura, O Titular línea, P Fecha firma
+  function explotacionToSheetRow(d) {
+    return [
+      d.nombre || '',
+      d.numero || '',
+      d.nif || '',
+      d['reg-nacional'] || '',
+      d['reg-autonomico'] || '',
+      d.regepa || '',
+      d.direccion || '',
+      d.localidad || '',
+      d.cpostal || '',
+      d.provincia || '',
+      d['tel-fijo'] || '',
+      d['tel-movil'] || '',
+      d.email || '',
+      d['fecha-apertura'] || '',
+      d['titular-linea'] || d.nombre || '',
+      d['firma-fecha'] || ''
+    ];
+  }
+
+  function sheetRowToExplotacion(headers, row) {
+    if (!row) return null;
+    function col() {
+      // by index matching our write order if headers unknown
+      return {
+        nombre: row[0], numero: row[1], nif: row[2],
+        'reg-nacional': row[3], 'reg-autonomico': row[4], regepa: row[5],
+        direccion: row[6], localidad: row[7], cpostal: row[8], provincia: row[9],
+        'tel-fijo': row[10], 'tel-movil': row[11], email: row[12],
+        'fecha-apertura': row[13], 'titular-linea': row[14], 'firma-fecha': row[15]
+      };
+    }
+    // Si la hoja aún no tiene REGEPA (formato antiguo del usuario), adaptar
+    var h = (headers || []).map(function (x) { return String(x || '').toLowerCase(); });
+    if (h.length && h.join(' ').indexOf('regepa') < 0) {
+      // A Nombre B Nº C NIF D Nac E Aut F Dir G Loc H CP I Prov J Fijo K Móvil L email
+      return {
+        nombre: row[0], numero: row[1], nif: row[2],
+        'reg-nacional': row[3], 'reg-autonomico': row[4], regepa: '',
+        direccion: row[5], localidad: row[6], cpostal: row[7], provincia: row[8],
+        'tel-fijo': row[9], 'tel-movil': row[10], email: row[11],
+        'fecha-apertura': '', 'titular-linea': row[0], 'firma-fecha': ''
+      };
+    }
+    return col();
+  }
+
+  function saveExplotacionToExcel(data) {
+    return new Promise(function (resolve, reject) {
+      var payload = {
+        action: 'saveExplotacion',
+        values: explotacionToSheetRow(data),
+        data: data
+      };
+      var xhr = new XMLHttpRequest();
+      xhr.open('POST', WEB_APP_URL, true);
+      xhr.setRequestHeader('Content-Type', 'text/plain;charset=utf-8');
+      xhr.onload = function () {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          try {
+            var res = JSON.parse(xhr.responseText);
+            if (res.status === 'error') reject(new Error(res.message || 'Error al guardar'));
+            else resolve(res);
+          } catch (e) { resolve({}); }
+        } else reject(new Error('HTTP ' + xhr.status));
+      };
+      xhr.onerror = function () { reject(new Error('Error de red')); };
+      xhr.send(JSON.stringify(payload));
+    });
+  }
+
+  function updateHomeUserBar() {
+    var d = getExplotacion();
+    var el = $('home-exp-name');
+    if (el) el.textContent = d && d.nombre ? d.nombre : 'Sin configurar';
+  }
+
+  function openExplotacionView() {
+    fillExplotacionForm(getExplotacion() || {});
+    switchView('explotacion');
+  }
+
   var emergencyTimer = null;
   var pdfReady = false;
 
@@ -773,7 +1109,12 @@ input.date-input::placeholder{color:#64748b;opacity:1}
       try {
         processData(data);
         hideLoading();
-        switchView(safeGet('activeView', 'home'));
+        updateHomeUserBar();
+        if (!isExplotacionComplete(getExplotacion())) {
+          switchView('explotacion');
+        } else {
+          switchView(safeGet('activeView', 'home'));
+        }
       } catch (procErr) {
         console.error(procErr);
         showLoadError('Error al procesar datos: ' + (procErr && procErr.message ? procErr.message : procErr));
@@ -911,6 +1252,20 @@ input.date-input::placeholder{color:#64748b;opacity:1}
       'tratamientos-table': tratamientoKey,
       'recoleccion-table': recoleccionKey
     };
+
+    // Cargar datos de explotación desde Excel si existen
+    var regKey = findKey(function (k) {
+      return k.indexOf('registro explot') >= 0 || k.indexOf('explotacion') >= 0 || k.indexOf('explotación') >= 0;
+    });
+    if (regKey && data[regKey] && data[regKey].length > 1) {
+      var headers = data[regKey][0];
+      var row = data[regKey][1];
+      var fromSheet = sheetRowToExplotacion(headers, row);
+      if (fromSheet && fromSheet.nombre && fromSheet.nif) {
+        saveExplotacion(fromSheet);
+        updateHomeUserBar();
+      }
+    }
 
     var pr = parcelaKey && data[parcelaKey] ? data[parcelaKey] : [];
     var prRows = pr.length > 1 ? pr.slice(1) : [];
@@ -1221,6 +1576,9 @@ input.date-input::placeholder{color:#64748b;opacity:1}
       window.scrollTo(0, 0);
     }
     updateBulkBar();
+    if (name === 'explotacion') {
+      fillExplotacionForm(getExplotacion() || {});
+    }
   }
 
   /* ===================== PDF ===================== */
@@ -1281,6 +1639,13 @@ input.date-input::placeholder{color:#64748b;opacity:1}
         applyDateMask(e.target);
       }
       autosizeInput(e.target);
+    }
+    if (e.target && e.target.id === 'exp-nombre') {
+      var tl = $('exp-titular-linea');
+      if (tl && !tl.dataset.touched) tl.value = e.target.value;
+    }
+    if (e.target && e.target.id === 'exp-titular-linea') {
+      e.target.dataset.touched = '1';
     }
   });
 
@@ -1349,6 +1714,31 @@ input.date-input::placeholder{color:#64748b;opacity:1}
 
 
     if (t.id === 'btn-retry') { loadDataFromExcel(); return; }
+
+    if (t.id === 'btn-save-explotacion') {
+      var data = readExplotacionForm();
+      var missing = validateExplotacion(data);
+      if (missing.length) {
+        alert('Faltan datos obligatorios:\n\n- ' + missing.join('\n- '));
+        return;
+      }
+      if (!data['titular-linea']) data['titular-linea'] = data.nombre;
+      saveExplotacion(data);
+      updateHomeUserBar();
+      var btn = $('btn-save-explotacion');
+      if (btn) { btn.disabled = true; btn.textContent = 'Guardando...'; }
+      saveExplotacionToExcel(data).then(function () {
+        if (btn) { btn.disabled = false; btn.textContent = 'Guardar'; }
+        alert('Datos de la explotación guardados.');
+        switchView('home');
+      }).catch(function (err) {
+        if (btn) { btn.disabled = false; btn.textContent = 'Guardar'; }
+        alert('Datos guardados en este dispositivo.\nNo se pudieron guardar en el Excel: ' + (err && err.message ? err.message : err));
+        switchView('home');
+      });
+      return;
+    }
+
     
 
     if (t.id === 'btn-skip') { forceEnterApp(); return; }
@@ -1446,6 +1836,7 @@ input.date-input::placeholder{color:#64748b;opacity:1}
     }
   });
 
+  updateHomeUserBar();
   loadDataFromExcel();
 })();
 </script>
